@@ -6,3 +6,4 @@ frames/
 results/mod_ime_time_seasonality.rds
 /spatial/
 data/spatial*
+data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/*
