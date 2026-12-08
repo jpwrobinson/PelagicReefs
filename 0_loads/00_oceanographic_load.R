@@ -31,56 +31,47 @@ precip_ann_C<-precip %>% group_by(island_group) %>%
   summarise(precip_amp_mm = max(avg_monthly_mm) - min(avg_monthly_mm),
             avg_monthly_mm = mean(avg_monthly_mm))
 
-
 # 2. mixed layer depth = shallower MLD helps upwelling to reach reefs, increases planktivores
 # mld<-read.csv('data/crep_oceanographic/MLD_All_Islands-lrg_island_means.csv') %>% 
-mld<-read.csv('data/glorys/mld_1993-2026_glory_island.csv') %>% 
-  filter(island != 'Maro Reef') %>% 
-  mutate(Date = as.Date(time), year = year(Date), month = month(Date), 
-         MLD = mean, mean = NULL,
-         time = as.numeric(Date), below_30m = ifelse(MLD > 30, 'deep', 'shallow'),
-         .before=island) %>% 
-  mutate(island_group = ifelse(island %in% c('Maui', 'Lanai', 'Molokai', 'Lanai', 'Kahoolawe'), 'Maui_C', island),
-         island_group = ifelse(island %in% c('Saipan', 'Tinian', 'Aguijan'), 'Saipan_C', island_group),
-         island_group = ifelse(island %in% c('Ofu & Olosega', 'Tau'), 'Tau_C', island_group))
-
-# pdf(file = 'fig/crep_island_MLD.pdf', height=7, width=15)
-# print(
-#   ggplot(mld, aes(Date, MLD)) + geom_line() + facet_wrap(~island)
-# )
-# dev.off()
-
+mld<-rbind(
+    read.csv(file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv') %>% mutate(dataset = 'ENSEMBLE'),
+    read.csv(file = 'data/glorys/mld_1993-2026_glory_island.csv') %>% mutate(dataset = 'GLORYS')) %>% 
+    filter(island != 'Maro Reef') %>% 
+    mutate(Date = as.Date(time), year = year(Date), month = month(Date), 
+           MLD = mean, mean = NULL, time = as.numeric(Date), .before=island) %>% 
+    mutate(island_group = ifelse(island %in% c('Maui', 'Lanai', 'Molokai', 'Lanai', 'Kahoolawe'), 'Maui_C', island),
+           island_group = ifelse(island %in% c('Saipan', 'Tinian', 'Aguijan'), 'Saipan_C', island_group),
+           island_group = ifelse(island %in% c('Ofu & Olosega', 'Tau'), 'Tau_C', island_group))
+ 
 # Island values - mean
-mld_avg<-mld %>% group_by(island) %>% 
+mld_avg<-mld %>% group_by(island, dataset) %>% 
   summarise(mld_mean = mean(MLD),
             mld_sd = sd(MLD),
             mld_cv = mld_sd / mld_mean,
-            # mld_amp = (max(MLD, na.rm = TRUE) - min(MLD, na.rm = TRUE)) / 2,
-            # mld_rms = sqrt(mld_mean^2 + (mld_amp^2)/2),
             mld_months_deep = n_distinct(Date[MLD > 30])) 
 
-mld_avg_C<- mld %>% group_by(island_group, year) %>% 
+mld_avg_C<- mld %>% group_by(dataset, island_group, year) %>% 
   summarise(mld = mean(MLD),
             mld_sd = sd(MLD),
             mld_months_deep = n_distinct(Date[MLD > 30])) %>% 
-  group_by(island_group) %>% 
+  group_by(dataset, island_group) %>% 
   summarise(mld = mean(mld),
             mld_sd = mean(mld_sd),
             mld_months_deep = mean(mld_months_deep)) 
 
 # MLD by month  
-mld_month<-mld %>% group_by(island, month) %>% 
+mld_month<-mld %>% group_by(dataset, island, month) %>% 
   summarise(mld = mean(MLD),
             mld_sd = sd(MLD)) 
 
 # MLD anomaly: MLD difference from monthly mean at each island
-mld<-mld %>% group_by(island) %>% 
+mld<-mld %>% group_by(dataset, island) %>% 
   mutate(time_num = scale(time)[,1]) %>% 
-  group_by(island, month) %>% 
+  group_by(dataset, island, month) %>% 
   mutate(month_mean = mean(MLD)) %>% 
   ungroup() %>% 
   mutate(anomaly = MLD - month_mean) %>% 
-  group_by(island) %>% mutate(anomaly_s = scale(anomaly)[,1]) %>% 
+  group_by(dataset, island) %>% mutate(anomaly_s = scale(anomaly)[,1]) %>% 
   left_join(island %>% select(island, region)) 
 
 
@@ -108,7 +99,7 @@ source('read_chla_clim.R')
 island<-island %>% 
   left_join(precip_ann) %>% 
   left_join(vir2 %>% filter(sensor == 'GlobColour') %>% select(island, mean_chlorophyll)) %>% 
-  left_join(mld_avg) %>% 
+  left_join(mld_avg %>% filter(dataset == 'GLORYS')) %>% 
   left_join(amp) %>%
   left_join(ssh_vals) %>% 
   left_join(tc %>% mutate(island_code = ISLAND) %>% ungroup() %>% select(-ISLAND, -ted_sd)) %>% 
@@ -117,7 +108,7 @@ island<-island %>%
 island_complex<-island_complex %>% 
   left_join(precip_ann_C) %>%
   left_join(vir2_C %>% filter(sensor == 'GlobColour') %>% ungroup() %>% select(island_group, mean_chlorophyll)) %>% 
-  left_join(mld_avg_C) %>% 
+  left_join(mld_avg_C %>% filter(dataset == 'GLORYS')) %>% 
   left_join(ssh_vals_C) %>% 
   left_join(tc_C %>% ungroup() %>% select(-ted_sd, -region), by = 'island_group') %>% 
   left_join(island_cols)
