@@ -31,18 +31,15 @@ mld_crep <- terra::crop(mld, crep_extent)
 # identify the cells that intersect each island polygon
 # project for buffer and metres
 mld_crep <- terra::project(mld_crep, "EPSG:3857")      # Project to web Mercator (meters)
+isl_mercator <- isl %>% st_transform(terra::crs(mld_crep))
 
-# create island buffer from latlon
-pts <- st_as_sf(latlon, coords = c('lon', 'lat'), crs = 4326, remove = FALSE) %>%
-  st_transform(terra::crs(mld_crep))
-
-# buffer around each island point
-buf <- st_buffer(pts, dist = 16000)
+# set buffer around islands
+buf <- st_buffer(isl_mercator, dist = 28000)  # 28km (ie the size of a pixel) 
 
 # test buffer
-ggplot(isl_mercator %>% filter(island=='Baker')) +
+ggplot(isl_mercator %>% filter(island=='Hawaii')) +
   geom_sf(fill='black') +
-  geom_sf(data = buf %>% filter(island=='Baker'), alpha=0.5) 
+  geom_sf(data = buf %>% filter(island=='Hawaii'), alpha=0.5) 
 
 ## raster output version that we can plot
 cropper<-terra::mask(mld_crep$mlotst_mean_1,terra::vect(buf))
@@ -132,7 +129,7 @@ write.csv(vals, file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ense
 
 
 ## Generate a PDF with each page = 1 island with MLD cells
-isls<-unique(vals$island)
+isls<-unique(isl$island)
 vals_test<-mld_extract(raster=mld_crep, buffer=buf, latlon = atolls, test = TRUE)
 vals_test %>% arrange(-n_cells)
 
