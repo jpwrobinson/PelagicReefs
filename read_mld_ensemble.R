@@ -31,10 +31,13 @@ mld_crep <- terra::crop(mld, crep_extent)
 # identify the cells that intersect each island polygon
 # project for buffer and metres
 mld_crep <- terra::project(mld_crep, "EPSG:3857")      # Project to web Mercator (meters)
-isl_mercator <- isl %>% st_transform(terra::crs(mld_crep))
 
-# set buffer around islands
-buf <- st_buffer(isl_mercator, dist = 16000)  # 8km (ie the size of a pixel) (but either side of the polygon so double it)
+# create island buffer from latlon
+pts <- st_as_sf(latlon, coords = c('lon', 'lat'), crs = 4326, remove = FALSE) %>%
+  st_transform(terra::crs(mld_crep))
+
+# buffer around each island point
+buf <- st_buffer(pts, dist = 16000)
 
 # test buffer
 ggplot(isl_mercator %>% filter(island=='Baker')) +
@@ -42,10 +45,10 @@ ggplot(isl_mercator %>% filter(island=='Baker')) +
   geom_sf(data = buf %>% filter(island=='Baker'), alpha=0.5) 
 
 ## raster output version that we can plot
-cropper<-terra::mask(mld_crep$mlotst_1,terra::vect(buf))
-cropper2<-terra::extract(mld_crep$mlotst_1, terra::vect(buf), touches=TRUE, cells=TRUE, df = TRUE)
+cropper<-terra::mask(mld_crep$mlotst_mean_1,terra::vect(buf))
+cropper2<-terra::extract(mld_crep$mlotst_mean_1, terra::vect(buf), touches=TRUE, cells=TRUE, df = TRUE)
 
-regions_df <- as.data.frame(isl)  # should include region_name
+regions_df <- as.data.frame(pts)  # should include region_name
 regions_df$ID <- 1:nrow(regions_df)        # match the ID assigned by extract
 
 # Merge to get region_name for each raster cell
@@ -55,10 +58,10 @@ cell_region <- merge(cropper2, regions_df, by = "ID")
 cropper_df<-as.data.frame(cropper, xy=TRUE, cells=TRUE) %>% 
   left_join(cell_region %>% select(cell, REGION, island), by = 'cell')
 
-focal<-cropper_df %>% filter(island=='Howland')
+focal<-cropper_df %>% filter(island=='French Frigate')
 res<-terra::res(mld_crep)*2
 
-ggplot(cropper_df) + geom_tile( aes(x=x, y = y, fill=mlotst_1), col='white') +
+ggplot(cropper_df) + geom_tile( aes(x=x, y = y, fill=mlotst_mean_1), col='white') +
   geom_sf(data = buf, color = "black", alpha=0.5) +
   geom_sf(data = isl, color = "black") +
   coord_sf(crs = st_crs(cropper),xlim = c(min(focal$x) - res[1],max(focal$x) + res[1]), ylim = c(min(focal$y) - res[1],max(focal$y) + res[2])) +
@@ -117,7 +120,7 @@ atolls<-latlon %>% filter(!island %in% isl$island)
 # unwrap longitude
 atolls$lon180<-with(atolls, ifelse(lon > 180, lon - 360, lon))
 
-# loop through time points and extract each island MLD
+# loop through time points and extract each island MLD [atoll points run separately in function]
 vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=atolls, test=FALSE)
 
 # average Ofu & Olosega which come as 2 islands
@@ -141,7 +144,7 @@ for(i in 1:length(isls)){
   
   if(dim(focal)[1]==0){print(paste0('Missing cells for:', isls[i]))}
   
-  p<-ggplot(focal) + geom_tile(aes(x=x, y = y, fill=mlotst_1)) +
+  p<-ggplot(focal) + geom_tile(aes(x=x, y = y, fill=mlotst_mean_1)) +
     geom_sf(data =isl_mercator %>% filter(island==isls[i])) +
     geom_sf(data = buf %>% filter(island==isls[i]), color = "black", alpha=0.5) +
     geom_sf(data = isl %>% filter(island==isls[i]), color = "black") +
