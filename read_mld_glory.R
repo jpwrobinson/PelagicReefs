@@ -126,7 +126,7 @@ atolls<-latlon %>% filter(!island %in% isl$island)
 atolls$lon180<-with(atolls, ifelse(lon > 180, lon - 360, lon))
 
 # loop through time points and extract each island MLD
-vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=atolls, test=FALSE)
+vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=NULL, test=TRUE)
 
 # average Ofu & Olosega which come as 2 islands
 vals<-vals %>% group_by(island, REGION, time) %>% 

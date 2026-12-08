@@ -129,28 +129,52 @@ write.csv(vals, file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ense
 
 
 ## Generate a PDF with each page = 1 island with MLD cells
-isls<-unique(isl$island)
 vals_test<-mld_extract(raster=mld_crep, buffer=buf, latlon = atolls, test = TRUE)
 vals_test %>% arrange(-n_cells)
+# isls<-unique(isl$island)
+isls<-unique(vals_test$island)
+
+
+# Cell size from the full grid (works even when an island has 1 row/col)
+dx <- ggplot2::resolution(cropper_df$x, zero = FALSE)
+dy <- ggplot2::resolution(cropper_df$y, zero = FALSE)
+
+plot_crs <- st_crs(isl_mercator)
+fill_lim <- range(cropper_df$mlotst_mean_1, na.rm = TRUE)
 
 pdf(file = 'fig/mld_ensemble_island_cells.pdf', height=5, width=9)
 
 for(i in 1:length(isls)){
   
   focal<-cropper_df %>% filter(island==isls[i])
+  if(dim(focal)[1]==0){print(paste0('Missing cells for:', isls[i]))
+      next
+      }
   
-  if(dim(focal)[1]==0){print(paste0('Missing cells for:', isls[i]))}
+  isl_m <- isl_mercator %>% filter(island == isls[i])
+  buf_i <- buf          %>% filter(island == isls[i]) %>% st_transform(plot_crs)
+  isl_i <- isl          %>% filter(island == isls[i]) %>% st_transform(plot_crs)
   
-  p<-ggplot(focal) + geom_tile(aes(x=x, y = y, fill=mlotst_mean_1)) +
-    geom_sf(data =isl_mercator %>% filter(island==isls[i])) +
-    geom_sf(data = buf %>% filter(island==isls[i]), color = "black", alpha=0.5) +
-    geom_sf(data = isl %>% filter(island==isls[i]), color = "black") +
-    annotate('text', -Inf, Inf, label=paste0('N cells: ', vals_test$n_cells[vals_test$island==isls[i]]), vjust=0, hjust=1) +
-    labs(subtitle = isls[i]) +
-    scale_fill_viridis_c(name = "Mixed Layer Depth (m)", limits=c(min(cropper_df$mlotst_mean_1), max(cropper_df$mlotst_mean_1)),
-                         direction = -1, na.value = "grey80") 
+  # Combined extent: tile edges + all sf layers
+  bb_sf <- st_bbox(st_union(c(st_geometry(isl_m), st_geometry(buf_i), st_geometry(isl_i))))
+  xlim  <- range(c(focal$x - dx / 2, focal$x + dx / 2, bb_sf[c("xmin", "xmax")]))
+  ylim  <- range(c(focal$y - dy / 2, focal$y + dy / 2, bb_sf[c("ymin", "ymax")]))
   
+  p <- ggplot(focal) +
+      geom_tile(aes(x = x, y = y, fill = mlotst_mean_1), width = dx, height = dy) +
+      geom_sf(data = isl_m) +
+      geom_sf(data = buf_i, colour = "black", alpha = 0.5) +
+      geom_sf(data = isl_i, colour = "black") +
+      annotate("text", x = -Inf, y = Inf,
+               label = paste0("N cells: ", vals_test$n_cells[vals_test$island == isls[i]]),
+               hjust = -0.1, vjust = 1.5) +
+      coord_sf(crs = plot_crs, default_crs = plot_crs,
+               xlim = xlim, ylim = ylim, expand = TRUE) +
+      labs(subtitle = isls[i], x = NULL, y = NULL) +
+      scale_fill_viridis_c(name = "Mixed Layer Depth (m)", limits = fill_lim,
+                           direction = -1, na.value = "grey80")
   print(p)
 }  
 
 dev.off()
+
