@@ -37,9 +37,9 @@ isl_mercator <- isl %>% st_transform(terra::crs(mld_crep))
 buf <- st_buffer(isl_mercator, dist = 28000)  # 28km (ie the size of a pixel) 
 
 # test buffer
-ggplot(isl_mercator %>% filter(island=='Hawaii')) +
+ggplot(isl_mercator %>% filter(island=='Kingman')) +
   geom_sf(fill='black') +
-  geom_sf(data = buf %>% filter(island=='Hawaii'), alpha=0.5) 
+  geom_sf(data = buf %>% filter(island=='Kingman'), alpha=0.5) 
 
 ## raster output version that we can plot
 cropper<-terra::mask(mld_crep$mlotst_mean_1,terra::vect(buf))
@@ -92,19 +92,7 @@ mld_extract<-function(raster, buffer, latlon, test=TRUE){
                            }) %>% as.data.frame() %>% 
       distinct(island, REGION, mld,mld.1, mld.2, mld.3, mld.4) %>% 
       mutate(time = times[i])
-    
-    # now get atolls
-    if(!is.null(latlon)){
-      
-      raster84$mld<-raster84[[i]]
-      vals2 <- terra::extract(raster84$mld, ll) %>% 
-        as.data.frame() %>% 
-        mutate(island = latlon$island, REGION = latlon$REGION, mld.1=NA, mld.2=NA, mld.3=NA, mld.4=NA, time = times[i])
-      
-      vals<-rbind(vals, vals2 %>% select(names(vals)))
-    }
-    
-    
+
     output<-rbind(output, vals)  
     print(paste0('Completed ', nvar[i]))
   }
@@ -113,25 +101,16 @@ mld_extract<-function(raster, buffer, latlon, test=TRUE){
   return(output)
 }
 
-atolls<-latlon %>% filter(!island %in% isl$island)
-# unwrap longitude
-atolls$lon180<-with(atolls, ifelse(lon > 180, lon - 360, lon))
-
-# loop through time points and extract each island MLD [atoll points run separately in function]
-vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=atolls, test=FALSE)
-
-# average Ofu & Olosega which come as 2 islands
-vals<-vals %>% group_by(island, REGION, time) %>% 
-  summarise(mean = mean(mean), sd = mean(sd), median = mean(median), n_cells = max(n_cells), na_cells = max(na_cells))
+# loop through time points and extract each island MLD 
+vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=NULL, test=FALSE)
 
 write.csv(vals, file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv')
 
 
 
 ## Generate a PDF with each page = 1 island with MLD cells
-vals_test<-mld_extract(raster=mld_crep, buffer=buf, latlon = atolls, test = TRUE)
+vals_test<-mld_extract(raster=mld_crep, buffer=buf, latlon = NULL, test = TRUE)
 vals_test %>% arrange(-n_cells)
-# isls<-unique(isl$island)
 isls<-unique(vals_test$island)
 
 
