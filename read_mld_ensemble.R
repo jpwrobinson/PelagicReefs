@@ -45,7 +45,7 @@ ggplot(isl_mercator %>% filter(island=='Hawaii')) +
 cropper<-terra::mask(mld_crep$mlotst_mean_1,terra::vect(buf))
 cropper2<-terra::extract(mld_crep$mlotst_mean_1, terra::vect(buf), touches=TRUE, cells=TRUE, df = TRUE)
 
-regions_df <- as.data.frame(pts)  # should include region_name
+regions_df <- as.data.frame(isl)  # should include region_name
 regions_df$ID <- 1:nrow(regions_df)        # match the ID assigned by extract
 
 # Merge to get region_name for each raster cell
@@ -55,7 +55,7 @@ cell_region <- merge(cropper2, regions_df, by = "ID")
 cropper_df<-as.data.frame(cropper, xy=TRUE, cells=TRUE) %>% 
   left_join(cell_region %>% select(cell, REGION, island), by = 'cell')
 
-focal<-cropper_df %>% filter(island=='French Frigate')
+focal<-cropper_df %>% filter(island=='Hawaii')
 res<-terra::res(mld_crep)*2
 
 ggplot(cropper_df) + geom_tile( aes(x=x, y = y, fill=mlotst_mean_1), col='white') +
@@ -147,7 +147,8 @@ for(i in 1:length(isls)){
     geom_sf(data = isl %>% filter(island==isls[i]), color = "black") +
     annotate('text', -Inf, Inf, label=paste0('N cells: ', vals_test$n_cells[vals_test$island==isls[i]]), vjust=0, hjust=1) +
     labs(subtitle = isls[i]) +
-    scale_fill_viridis_c(name = "Mixed Layer Depth (m)", direction = -1, na.value = "grey80") 
+    scale_fill_viridis_c(name = "Mixed Layer Depth (m)", limits=c(min(cropper_df$mlotst_mean_1), max(cropper_df$mlotst_mean_1)),
+                         direction = -1, na.value = "grey80") 
   
   print(p)
 }  
