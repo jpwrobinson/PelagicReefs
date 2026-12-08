@@ -69,11 +69,10 @@ ggplot(cropper_df) + geom_tile( aes(x=x, y = y, fill=mlotst_mean_1), col='white'
 mld_extract<-function(raster, buffer, latlon, test=TRUE){
   
   output<-numeric()
-  nvar<-names(raster)
+  nvar<-names(mld_crep) %>%  str_subset("mean")
   
   # align coords for atoll extract (point-based)
   raster84 <- terra::project(raster, "EPSG:4326")      # Project to WGS 84
-  ll<-cbind(lon = latlon$lon180, lat = latlon$lat)
   
   if(test==TRUE){nvar = 1}
   
@@ -103,7 +102,6 @@ mld_extract<-function(raster, buffer, latlon, test=TRUE){
 
 # loop through time points and extract each island MLD 
 vals<-mld_extract(raster=mld_crep, buffer=buf, test=FALSE)
-
 write.csv(vals, file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv')
 
 ## Generate a PDF with each page = 1 island with MLD cells
