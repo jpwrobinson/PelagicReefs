@@ -102,14 +102,12 @@ mld_extract<-function(raster, buffer, latlon, test=TRUE){
 }
 
 # loop through time points and extract each island MLD 
-vals<-mld_extract(raster=mld_crep, buffer=buf, latlon=NULL, test=FALSE)
+vals<-mld_extract(raster=mld_crep, buffer=buf, test=FALSE)
 
 write.csv(vals, file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv')
 
-
-
 ## Generate a PDF with each page = 1 island with MLD cells
-vals_test<-mld_extract(raster=mld_crep, buffer=buf, latlon = NULL, test = TRUE)
+vals_test<-mld_extract(raster=mld_crep, buffer=buf, test = TRUE)
 vals_test %>% arrange(-n_cells)
 isls<-unique(vals_test$island)
 
