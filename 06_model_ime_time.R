@@ -80,7 +80,7 @@ save(ime_df, focal, m_detectMLD, m_detectFull, m_detectTime, file = 'results/mod
 
 load('results/mod_ime_time_binom.rds')
 checker<-m_detectFull
-# checker<-m_detect
+checker<-m_detectTime
 summary(checker)
 pp_check(checker)
 
@@ -89,7 +89,7 @@ conditional_effects(checker, effects = 'mld_anom_s')
 conditional_effects(checker, effects = 'mld_change_s')
 conditional_effects(checker, effects = 'time_s')
 bayes_R2(checker,  re.form=NA) # R2 = 0.119
-loo(m_detect, m_detectTime, m_detectFull) # MLD slope is supported
+loo(m_detectMLD, m_detectTime, m_detectFull) # MLD slope is supported
 
 ## 2. Gamma on has_IME == 1
 # n = 6132 , ~5020 obs dropped
@@ -152,8 +152,8 @@ conditional_effects(checker, effects = 'time_s') # time marginalised over island
 
 
 # Extract LOO and save as table
-loo1<-loo(m_detect, m_detectFull, m_detectTime)
-loo2<-loo(m_hurdle, m_hurdleFull, m_hurdleTime)
+loo1<-loo(m_detectMLD, m_detectFull, m_detectTime)
+loo2<-loo(m_hurdleMLD, m_hurdleFull, m_hurdleTime)
 
 rbind(
   loo1$diffs %>%

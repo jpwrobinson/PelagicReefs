@@ -62,6 +62,8 @@ energy_conv <- function(c_metab, c_mol_mass = 12.01, co2_mol_mass = 44.01,
 
 }
 
+mean_sst_K_crep<-mean(oce$sst_mean[oce$island %in% crep_full$ISLAND]) + 273.15
+
 ## Inputting all values back into crep_full
 crep_full %<>% 
   mutate(

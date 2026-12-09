@@ -123,7 +123,7 @@ print(
   # Island mean values
 island %>%
   mutate(island_code = factor(island_code, levels = rev(levs))) %>%
-  select(-ted_sum, -ssh, -mld_months_deep, -mld_amp, -mld_cv, -mld_sd, -precip_amp_mm, -ted_median, -ted_sum_median, -var_slope) %>% 
+  select(-ted_sum, -ssh, -mld_months_deep, -mld_amp, -mld_cv, -mld_sd, -precip_amp_mm, -ted_median, -ted_sum_median, -var_slope, -dataset) %>% 
   rename(tidal_mean_W_m1 = ted_mean, mld_avg_m = mld_mean) %>%
   pivot_longer(-c(island_code, island, region,REGION, geomorphic_type, latitude, longitude,
                   region.col, island_group, n_grids, irradiance_einsteins_m2_d1_mean), names_to = 'cov', values_to = 'val') %>%
