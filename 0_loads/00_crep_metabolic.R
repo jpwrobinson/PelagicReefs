@@ -20,10 +20,10 @@ depth<-
          date = as.Date(DATE_, "%m/%d/%Y"),
          month_num = month(date),
          date_ym = floor_date(date, unit = "month")) %>% 
-  distinct(depth_m, site_bathy_400m, island, region, hard_coral, reef_zone, #population_status,
+  distinct(depth_m, site_bathy_400m,bathy_site_distance_m, island, region, hard_coral, reef_zone, #population_status,
            year, date, month_num, date_ym, SITEVISITID) %>% 
   left_join(data.frame('month' = month.abb, 'month_num' = 1:12)) %>% 
-  select(region, island, SITEVISITID, year, date_ym, month, month_num, depth_m, site_bathy_400m,
+  select(region, island, SITEVISITID, year, date_ym, month, month_num, depth_m, site_bathy_400m,bathy_site_distance_m,
           hard_coral, reef_zone#, population_status
          ) %>% 
   left_join(region_df %>% select(-region), by = 'island') %>% 
@@ -67,6 +67,7 @@ depth<- depth %>%
 #   ggplot() + geom_col(aes(fct_reorder2(island, region, n_year), n_year, fill=region)) + coord_flip() + labs(x ='',y= 'Number of unique survey years')
 # depth %>% group_by(island, region) %>% summarise(n_year = max(year) - min(year)) %>% 
 #   ggplot() + geom_col(aes(fct_reorder2(island, region, n_year), n_year, fill=region)) + coord_flip() + labs(x ='', y= 'Range of surveys')
+
 
 # 1. Create planktivore
 # drop NA planktivore sites (n = 0)
