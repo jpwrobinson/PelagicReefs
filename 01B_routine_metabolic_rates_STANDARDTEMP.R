@@ -221,3 +221,18 @@ isl_pk_met <- ggplot(proc_reg %>% filter(PLANKTIVORE>0)) +
 pdf(file = 'fig/planktivore_metabolic_300K_island.pdf', height=9, width=5)
 print(isl_pk_met)
 dev.off()
+
+## compare with temperature varying
+proc<-read.csv(file = 'data/metabolic/crep_island_metabolic_rates.csv') %>% 
+    select(-PLANK_rel) %>% 
+    pivot_longer(-c(REGION, ISLAND, OBS_YEAR), names_to = 'fg', values_to = 'metabolic_rate')
+
+proc2<-read.csv(file = 'data/metabolic/crep_island_metabolic_rates_300K.csv') %>% 
+    select(-PLANK_rel) %>% 
+    pivot_longer(-c(REGION, ISLAND, OBS_YEAR), names_to = 'fg', values_to = 'metabolic_rate_fix') %>%
+    mutate(metabolic_rate_org = proc$metabolic_rate)
+
+ggplot(proc2, aes(metabolic_rate_org, metabolic_rate_fix, col=REGION)) + 
+    geom_abline(a=0, b=1) +
+    geom_point() + facet_grid(REGION~fg) 
+

@@ -4,6 +4,7 @@ source('0_loads/00_oceanographic_load.R')
 
 # mld_trend<-read.csv(file = 'results/mld_time_pred.csv') %>% mutate(date = as.Date(time), time=NULL, mld_pred = mld, mld=NULL)
 delta_anom<-read.csv(file = 'results/MLD_anom_change.csv')
+mld_slopes<-read.csv(file = 'results/MLD_slopes.csv')
 
 ime_df<-read.csv(file = 'data/GlobColour/GlobColour_IME_output.csv') %>% 
   mutate(date = as.Date(date),
@@ -141,14 +142,27 @@ save(ime_df, focalCont, m_hurdleMLD, m_hurdleFull, m_hurdleTime, file = 'results
 
 load('results/mod_ime_time_hurdle.rds')
 
-checker<-m_hurdleFull
+# testing new model that accounts for MLD trend affecting IME trend (ie interaction)
+m_trend <- brm(bf(
+    has_IME ~
+        s(mld_clim_s, k = 3) +        # between-island average MLD
+        s(mld_anom_s, k = 3) +        # short-term MLD anomalies
+        s(month, bs = "cc", k = 12) + # shared seasonality
+        s(time_s, k = 10) +           # shared trend (sensor changes, basin-wide shifts)
+        mld_change_s +                # islands with bigger MLD change differ on average?
+        time_s:mld_change_s +         # <- does IME change faster where MLD shoals faster?
+        (1 + time_s | island)),
+    family = bernoulli, data = focal,
+    backend = "cmdstanr", chains = 3, cores = 4)
+
+checker<-m_trend
 summary(checker)
 pp_check(checker)
 bayes_R2(checker) # 43.5%
 conditional_effects(checker, effects = 'mld_clim_s')
 conditional_effects(checker, effects = 'mld_anom_s')
 conditional_effects(checker, effects = 'mld_change_s')
-conditional_effects(checker, effects = 'time_s') # time marginalised over islands
+conditional_effects(checker, effects = 'time_s') # time marginalised ov™er islands
 
 
 # Extract LOO and save as table
