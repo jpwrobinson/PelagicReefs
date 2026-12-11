@@ -119,10 +119,3 @@ ggplot(mld_trend_tab, aes(fct_reorder(island, mld_slope), mld_slope, ymin = lo95
   geom_pointrange() +
   geom_point() +
   coord_flip() 
-
-ggplot(delta_anom, aes(fct_reorder(island, change), change, ymin = change_lower, ymax = change_upper)) +
-  geom_pointrange() +
-  geom_point() +
-  coord_flip()
-
-
