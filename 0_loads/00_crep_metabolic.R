@@ -55,18 +55,10 @@ depth<- depth %>%
               select(region.col, island, island_code, sst_mean:geomorphic_type, island_bathy, precip_amp_mm:mld_mean, mld_amp, ted_mean)) %>% 
   mutate(avg_monthly_mm = ifelse(is.na(avg_monthly_mm), 0, avg_monthly_mm),
          precip_amp_mm = ifelse(is.na(precip_amp_mm), 0, precip_amp_mm)) %>% 
-  # left_join(ime_dat %>% 
-  #             select(island_group, months_ime, median_ime_percent, chl_ime))
   # keep forereef only (drops 31 sites)
   filter(reef_zone=='Forereef') %>%  ## Drops 712 other reef habs
   filter(!is.na(hard_coral)) %>% ## these are places without reef zone, so were dropped
   filter(!is.na(ted_mean)) # 9 sites at Johnston, which is excluded
-
-# check time-series
-# depth %>% group_by(island, region) %>% summarise(n_year = n_distinct(year)) %>% 
-#   ggplot() + geom_col(aes(fct_reorder2(island, region, n_year), n_year, fill=region)) + coord_flip() + labs(x ='',y= 'Number of unique survey years')
-# depth %>% group_by(island, region) %>% summarise(n_year = max(year) - min(year)) %>% 
-#   ggplot() + geom_col(aes(fct_reorder2(island, region, n_year), n_year, fill=region)) + coord_flip() + labs(x ='', y= 'Range of surveys')
 
 
 # 1. Create planktivore
