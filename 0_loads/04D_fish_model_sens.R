@@ -1,15 +1,21 @@
 # Script to refit models under different y / x methods
 load('results/mod_planktivore_metabolic.rds')
+load('results/mod_herbivore_metabolic.rds')
 
-#1. Metabolic rates standardised to common temperature (300K SST)
+# 1. Metabolic rates standardised to common temperature (300K SST)
 crep300K<-read.csv(file = 'data/metabolic/crep_site_metabolic_rates_300K.csv') 
 
 new_plank<-plank_scaled %>% 
   left_join(crep300K %>% select(SITEVISITID, PLANKTIVORE)) %>% 
   mutate(planktivore_metab = PLANKTIVORE)
 
+new_herb<-herb_scaled %>% 
+  left_join(crep300K %>% select(SITEVISITID, HERBIVORE)) %>% 
+  mutate(herbivore_metab = HERBIVORE)
+
 # refit with new y
-mod_setSST <- update(m2_plank, newdata = new_plank)
+mod_plank_setSST <- update(m2_plank, newdata = new_plank)
+mod_herb_setSST <- update(m2_herb, newdata = new_herb)
 
 # 2. For sites with estimated bathymetry values
 new_plank<-plank_scaled %>% 
@@ -17,7 +23,17 @@ new_plank<-plank_scaled %>%
   left_join(depth %>% select(SITEVISITID, bathy_site_distance_m)) %>% 
   filter(bathy_site_distance_m == 0)
 
+new_herb<-herb_scaled %>% 
+  select(-bathy_site_distance_m) %>% 
+  left_join(depth %>% select(SITEVISITID, bathy_site_distance_m)) %>% 
+  filter(bathy_site_distance_m == 0)
+
 dim(new_plank) # 1853
 dim(plank_scaled) # 3622
 
-mod_realBathy <- update(m2_plank, newdata = new_plank)
+dim(new_herb) # 1853
+dim(herb_scaled) # 3622
+
+# refit with subset y
+mod_plank_realBathy <- update(m2_plank, newdata = new_plank)
+mod_herb_realBathy <- update(m2_herb, newdata = new_herb)
