@@ -10,12 +10,12 @@ new_plank<-plank_scaled %>%
   mutate(planktivore_metab = PLANKTIVORE)
 
 new_herb<-herb_scaled %>% 
-  left_join(crep300K %>% select(SITEVISITID, HERBIVORE)) %>% 
-  mutate(herbivore_metab = HERBIVORE)
+  left_join(crep300K %>% select(SITEVISITID, PRIMARY)) %>% 
+  mutate(herbivore_metab = PRIMARY)
 
 # refit with new y
-mod_plank_setSST <- update(m2_plank, newdata = new_plank)
-mod_herb_setSST <- update(m2_herb, newdata = new_herb)
+mod_plank_setSST <- update(m2_plank, newdata = new_plank, backend = "cmdstanr", cores = 4)
+mod_herb_setSST <- update(m2_herb, newdata = new_herb, backend = "cmdstanr", cores = 4)
 
 # 2. For sites with estimated bathymetry values
 new_plank<-plank_scaled %>% 
@@ -35,5 +35,5 @@ dim(new_herb) # 1853
 dim(herb_scaled) # 3622
 
 # refit with subset y
-mod_plank_realBathy <- update(m2_plank, newdata = new_plank)
-mod_herb_realBathy <- update(m2_herb, newdata = new_herb)
+mod_plank_realBathy <- update(mod_plank_setSST, newdata = new_plank, cores=4)
+mod_herb_realBathy <- update(mod_herb_setSST, newdata = new_herb, cores=4)
