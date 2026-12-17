@@ -33,9 +33,11 @@ precip_ann_C<-precip %>% group_by(island_group) %>%
 
 # 2. mixed layer depth = shallower MLD helps upwelling to reach reefs, increases planktivores
 # mld<-read.csv('data/crep_oceanographic/MLD_All_Islands-lrg_island_means.csv') %>% 
-mld<-rbind(
-    read.csv(file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv') %>% mutate(dataset = 'ENSEMBLE'),
-    read.csv(file = 'data/glorys/mld_1993-2026_glory_island.csv') %>% mutate(dataset = 'GLORYS')) %>% 
+mld<-read.csv(file = 'data/GLOBAL_MULTIYEAR_PHY_ENS_001_031/mld_1993-2026_ensemble_island.csv') %>% 
+  mutate(dataset = 'ENSEMBLE',
+         X = NULL)
+mld<-rbind(mld,
+           read.csv(file = 'data/glorys/mld_1993-2026_glory_island.csv') %>% mutate(dataset = 'GLORYS') %>% select(names(mld))) %>% 
     filter(island != 'Maro Reef') %>% 
     mutate(Date = as.Date(time), year = year(Date), month = month(Date), 
            MLD = mean, mean = NULL, time = as.numeric(Date), .before=island) %>% 
@@ -99,7 +101,7 @@ source('read_chla_clim.R')
 island<-island %>% 
   left_join(precip_ann) %>% 
   left_join(vir2 %>% filter(sensor == 'GlobColour') %>% select(island, mean_chlorophyll)) %>% 
-  left_join(mld_avg %>% filter(dataset == 'GLORYS')) %>% 
+  left_join(mld_avg %>% filter(dataset == 'GLORYS') %>% select(-dataset)) %>% 
   left_join(amp) %>%
   left_join(ssh_vals) %>% 
   left_join(tc %>% mutate(island_code = ISLAND) %>% ungroup() %>% select(-ISLAND, -ted_sd)) %>% 
@@ -108,7 +110,7 @@ island<-island %>%
 island_complex<-island_complex %>% 
   left_join(precip_ann_C) %>%
   left_join(vir2_C %>% filter(sensor == 'GlobColour') %>% ungroup() %>% select(island_group, mean_chlorophyll)) %>% 
-  left_join(mld_avg_C %>% filter(dataset == 'GLORYS')) %>% 
+  left_join(mld_avg_C %>% filter(dataset == 'GLORYS') %>% select(-dataset)) %>% 
   left_join(ssh_vals_C) %>% 
   left_join(tc_C %>% ungroup() %>% select(-ted_sd, -region), by = 'island_group') %>% 
   left_join(island_cols)
@@ -123,7 +125,7 @@ print(
   # Island mean values
 island %>%
   mutate(island_code = factor(island_code, levels = rev(levs))) %>%
-  select(-ted_sum, -ssh, -mld_months_deep, -mld_amp, -mld_cv, -mld_sd, -precip_amp_mm, -ted_median, -ted_sum_median, -var_slope, -dataset) %>% 
+  select(-ted_sum, -ssh, -mld_months_deep, -mld_amp, -mld_cv, -mld_sd, -precip_amp_mm, -ted_median, -ted_sum_median, -var_slope) %>% 
   rename(tidal_mean_W_m1 = ted_mean, mld_avg_m = mld_mean) %>%
   pivot_longer(-c(island_code, island, region,REGION, geomorphic_type, latitude, longitude,
                   region.col, island_group, n_grids, irradiance_einsteins_m2_d1_mean), names_to = 'cov', values_to = 'val') %>%
