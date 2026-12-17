@@ -4,7 +4,8 @@ source('0_loads/00_oceanographic_load.R')
 
 # mld_trend<-read.csv(file = 'results/mld_time_pred.csv') %>% mutate(date = as.Date(time), time=NULL, mld_pred = mld, mld=NULL)
 delta_anom<-read.csv(file = 'results/MLD_anom_change.csv')
-mld_slopes<-read.csv(file = 'results/MLD_slopes.csv')
+# mld_slopes<-read.csv(file = 'results/MLD_slopes.csv')
+mld_trend_tab<-read.csv(file = 'results/MLD_island_slopes.csv')
 
 ime_df<-read.csv(file = 'data/GlobColour/GlobColour_IME_output.csv') %>% 
   mutate(date = as.Date(date),
@@ -15,17 +16,15 @@ ime_df<-read.csv(file = 'data/GlobColour/GlobColour_IME_output.csv') %>%
          island = factor(island), region = factor(region)
   ) %>% 
   # matching MLD, but note this is for the 1st of the month, whereas IME is 15th
-  left_join(mld %>% mutate(date = as.Date(format(Date, "%Y-%m-15"))) %>% select(date, island, month_mean, anomaly)) %>% 
-  # matching MLD anomaly predictions
-  left_join(delta_anom) %>% 
+  left_join(mld %>% 
+                filter(dataset == 'GLORYS') %>% 
+                mutate(date = as.Date(format(Date, "%Y-%m-15"))) %>% select(date, island, month_mean, anomaly)) %>% 
   ungroup() %>% 
   mutate(mld_clim = month_mean,
          mld_anom = anomaly,
-         mld_change = change,
-         change = NULL, month_mean = NULL, anomaly = NULL,
+         month_mean = NULL, anomaly = NULL,
          mld_anom_s = scale(mld_anom),
          mld_clim_s = scale(mld_clim),
-         mld_change_s = scale(mld_change),
          island=factor(island)) 
 
 ## Hurdle approach of gamma + binomial models.
@@ -38,38 +37,40 @@ focal<-ime_df %>%
 ## 1. Fit binomial version = on/off IME
 # n = 11149 [3 dropped from swains]
 
-m_detectMLD <- brm(bf(
-  has_IME ~ 
-    s(mld_clim_s, k=3) + # MLD climatology
-    s(mld_anom_s, k=3) + # MLD anomaly
-    s(mld_change_s, k = 3) + 
-    (1 | island)), # MLD trend
-  family = bernoulli,
-  data = focal,
-  backend = "cmdstanr",
-  chains = 3,
-  cores = 4
-)
+# m_detectMLD <- brm(bf(
+#   has_IME ~ 
+#     s(mld_clim_s, k=3) + # MLD climatology
+#     s(mld_anom_s, k=3) + # MLD anomaly
+#     s(mld_change_s, k = 3) + 
+#     (1 | island)), # MLD trend
+#   family = bernoulli,
+#   data = focal,
+#   backend = "cmdstanr",
+#   chains = 3,
+#   cores = 4
+# )
 
 m_detectFull <- brm(bf(
   has_IME ~ 
     s(mld_clim_s, k=3) + # MLD climatology
     s(mld_anom_s, k=3) + # MLD anomaly
     s(mld_change_s, k = 3) + # MLD trend
-    s(month, bs = 'cc', k = 12, by = island) + # island-level seasonal probability
-    s(time_s, by = island, bs = "cr", k = 10)),   # island-level probability
+    s(month, bs = 'cc', k = 12) + # island-level seasonal probability
+    s(time_s, k = 10) + (1 + time_s | island), # global temporal smooth with island random slope
   family = bernoulli,
   data = focal,
   backend = "cmdstanr",
   chains = 3,
   cores = 4
-)
+))
 
 # time null model
 m_detectTime <- brm(bf(
   has_IME ~ 
+    island +
     s(month, bs = 'cc', k = 12, by = island) + # island-level seasonal probability
-    s(time_s, by = island, bs = "cr", k = 10)),   # island-level probability
+    s(time_s, k=12) +
+    s(time_s, by = island, bs = "cr", k = 8, m=1)),   # island-level probability
   family = bernoulli,
   data = focal,
   backend = "cmdstanr",
@@ -81,7 +82,7 @@ save(ime_df, focal, m_detectMLD, m_detectFull, m_detectTime, file = 'results/mod
 
 load('results/mod_ime_time_binom.rds')
 checker<-m_detectFull
-checker<-m_detectTime
+checker<-m1
 summary(checker)
 pp_check(checker)
 
@@ -94,7 +95,9 @@ loo(m_detectMLD, m_detectTime, m_detectFull) # MLD slope is supported
 
 ## 2. Gamma on has_IME == 1
 # n = 6132 , ~5020 obs dropped
-focalCont<-focal %>% filter(has_IME == 1 & !is.na(Chl_increase_nearby))
+focalCont<-focal %>% filter(has_IME == 1 & !is.na(Chl_increase_nearby)) %>% 
+    arrange(island, time_s) %>%
+    mutate(new_series = c(TRUE, diff(as.numeric(island)) != 0))
 
 # MLD only model
 m_hurdleMLD<-brm(bf(
@@ -180,3 +183,25 @@ rbind(
     mutate(dist = 'IME strength')
   ) %>% 
   write.csv('results/loo_ime_probability.csv', row.names=FALSE)
+
+
+
+# repliacte the MLD time model
+m1<-bam(has_IME ~
+            island + 
+            s(time_s, k=12) +
+            s(time_s, by = island, k=12, m=1) +
+            s(month, bs = 'cc', k = 12, by = island),
+        rho = 0.35,
+        AR.start = focal$new_series,
+        family = binomial,
+        data=focal)
+
+m2<-bam(log(Chl_increase_nearby) ~
+            island + 
+            s(time_s, k=12) +
+            s(time_s, by = island, k=12, m=1) +
+            s(month, bs = 'cc', k = 12, by = island),
+        rho = 0.35,
+        AR.start = focalCont$new_series,
+        data=focalCont)
