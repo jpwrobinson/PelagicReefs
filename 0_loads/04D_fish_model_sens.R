@@ -1,4 +1,5 @@
 # Script to refit models under different y / x methods
+source('Fig3_func.R')
 load('results/mod_planktivore_metabolic.rds')
 load('results/mod_herbivore_metabolic.rds')
 
@@ -37,3 +38,8 @@ dim(herb_scaled) # 3622
 # refit with subset y
 mod_plank_realBathy <- update(m2_plank, newdata = new_plank)
 mod_herb_realBathy <- update(m2_herb, newdata = new_herb)
+
+gSST<-fig3_run(mod_plank_setSST, mod_herb_setSST)
+gBathy<-fig3_run(mod_plank_realBathy, mod_herb_realBathy)
+
+plot_grid(gSST, gBathy, nrow = 2, labels = c('a', 'b'))
