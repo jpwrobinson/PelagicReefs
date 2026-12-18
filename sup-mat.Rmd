@@ -110,3 +110,20 @@ knitr::include_graphics("fig/FigureSX_IME_temporalFullGamma.pdf"); i = i + 1
 \textbf{Fig. S`r i`} | Temporal change in the IME strength at each island from 1997-2025. Lines are median posterior estimates with 95\% and 50\% certainty intervals, excluding effects of mixed layer covariates and month smoother.
 
 \end{landscape}
+\newpage
+
+```{r, out.width = "90%", echo=F,fig.align='center', warning=FALSE, message=FALSE}
+knitr::include_graphics("fig/FigureSX_fishmod_sens.pdf.pdf"); i = i + 1
+```
+
+\textbf{Fig. S`r i`} | Geomorphic, oceanographic and habitat drivers of reef fish energy flux for planktivores (blue) and herbivores (yellow). <b>a<\b> shows posterior effects for models fitted to data where fish respiration rate is estimate using a common temperature and <b>b<\b> shows posterior effects for models fitted to a dataset that excludes 1,769 sites where site bathymetric slopes were gap-filled from their nearest neighbour. Points are posterior median estimates with 95% (thin) and 50% (thick) credible intervals.
+
+
+\newpage
+
+```{r, out.width = "90%", echo=F,fig.align='center', warning=FALSE, message=FALSE}
+knitr::include_graphics("fig/FigureSX_fishmod_sens.pdf.pdf"); i = i + 1
+```
+
+\textbf{Fig. S`r i`} | Distance of sites with gap-filled bathymetric slopes from their nearest site (i.e. those with data provided in Richardson et al. (2023)). From left to right, panels show regions Marianas, Main Hawaiian Islands, Northwest Hawaiian Islands, Pacific Remote Island Areas, and American Samoa. All gap-filled sites were within 400 m of the nearest
+site with an existing bathymetric slope estimate.
