@@ -46,3 +46,26 @@ gBathy<-fig3_run(mod_plank_realBathy, mod_herb_realBathy, xlab = "Effect on fish
 pdf(file = 'fig/FigureSX_fishmod_sens.pdf', height=6.5, width=10)
 plot_grid(gSST, gBathy, nrow = 2, labels = c('a', 'b'))
 dev.off()
+
+# estimate bathymetry slopes 
+
+mods <- list(
+    org_plank = m2_plank,
+    new_plank = mod_plank_realBathy,
+    org_herb = m2_herb,
+    new_herb = mod_herb_realBathy
+)
+
+bathy_summ <- imap_dfr(mods, \(m, nm) {
+    m |>
+        spread_draws(b_site_bathy_400m) |>
+        median_qi(b_site_bathy_400m, .width = 0.95) |>
+        mutate(model = nm, .before = 1)
+})
+
+# model     b_site_bathy_400m .lower .upper .width .point .interval
+# <chr>                 <dbl>  <dbl>  <dbl>  <dbl> <chr>  <chr>    
+# 1 org_plank             0.282 0.209   0.351   0.95 median qi       
+# 2 new_plank             0.289 0.176   0.402   0.95 median qi       
+# 3 org_herb              0.150 0.0976  0.203   0.95 median qi       
+# 4 new_herb              0.118 0.0291  0.206   0.95 median qi  
