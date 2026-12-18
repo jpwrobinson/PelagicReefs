@@ -1,6 +1,6 @@
 
 # func to recreate Fig 3 for different models
-fig3_run<-function(plank_mod, herb_mod){
+fig3_run<-function(plank_mod, herb_mod, xlab = "Effect on fish-assemblage respiration rate"){
     
   bayes<-data.frame(b = c(bayes_R2(plank_mod, re.form=NA)[1,'Estimate'],
                           bayes_R2(herb_mod, re.form=NA)[1,'Estimate']),
@@ -45,7 +45,7 @@ fig3_run<-function(plank_mod, herb_mod){
     geom_text(data = direc, aes(x = x, y = y, label = b), size=2.5) +
     facet_grid(~fct_rev(fg)) +
     scale_color_manual(values = fg_cols) +
-    labs(x = "Effect on fish-assemblage respiration rate", y = "") +
+    labs(x = xlab, y = "") +
     scale_x_continuous(limits=c(-.9, 1.3), expand=c(0,0)) +
     guides(color='none') +
     coord_cartesian(clip='off') +

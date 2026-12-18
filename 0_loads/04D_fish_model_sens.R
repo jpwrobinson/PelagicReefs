@@ -39,7 +39,10 @@ mod_plank_realBathy <- update(mod_plank_setSST, newdata = new_plank, cores=4)
 mod_herb_realBathy <- update(mod_herb_setSST, newdata = new_herb, cores=4)
 
 
-gSST<-fig3_run(mod_plank_setSST, mod_herb_setSST)
-gBathy<-fig3_run(mod_plank_realBathy, mod_herb_realBathy)
+gSST<-fig3_run(mod_plank_setSST, mod_herb_setSST, xlab = "Effect on fish-assemblage respiration rate\n[SST fixed to 300 K]")
+gBathy<-fig3_run(mod_plank_realBathy, mod_herb_realBathy, xlab = "Effect on fish-assemblage respiration rate\n[excluding gap-filled bathymetry sites]")
 
+
+pdf(file = 'fig/FigureSX_fishmod_sens.pdf', height=6.5, width=10)
 plot_grid(gSST, gBathy, nrow = 2, labels = c('a', 'b'))
+dev.off()
